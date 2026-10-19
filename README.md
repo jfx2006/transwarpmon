@@ -59,3 +59,14 @@ export AR_aarch64_unknown_linux_musl=$TOOLCHAIN_PREFIX-ar
 
 export PATH=$TOOLCHAIN_ROOT/bin:$PATH
 ```
+
+## License
+
+`TransWarpMon` is licensed under GPL-3.0-only. See LICENCE for details.
+
+TransWarpMon contains code from [arp-whisper](https://crates.io/crates/arp-whisper) and
+[net-tools-rs](https://github.com/rust-swifties/net-tools-rs) projects. net-tools-rs is
+licensed under GPL-2.0-or-later, while arp-whisper is licensed under GPL-3.0-only. The
+GPL-3.0 only licensing of this project is compatible with both.
+
+Copyright (C) 2026 Rob Lemley
