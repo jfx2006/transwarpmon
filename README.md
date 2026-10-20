@@ -10,8 +10,34 @@ and aims to provide ready to go packages for OpenWrt.
 
 TransWarpMon is implemented in Rust.
 
-Some code was lifted from [arp-whisper](https://crates.io/crates/arp-whisper) and
-[net-tools-rs](https://github.com/rust-swifties/net-tools-rs).
+## What
+OpenWrt can be configured as a "Dumb" Access Point, meaning that it only
+handles Wifi and does not handle DHCP or DNS.
+
+A side effect of this is that hostnames are not displayed properly in
+"Associated Stations".
+
+<img src="./assets/associated_stations_before.png" width="726" height="113">
+
+TransWarpMon fixes this by watching ARP replies and adding them to the system ARP
+table. This is enough to get IP addresses to display properly in Associated Stations.
+Set OpenWrt to use a DNS server that can resolve your network's hostnames to display
+hostnames as well.
+
+<img src="./assets/associated_stations_after.png" width="726" height="113">
+
+## Status
+
+This is mostly a proof of concept currently, but it is functional.
+
+There is no Luci support, no init script to run at startup, and no package
+available.
+
+I will likely implement these features when I have time. In the meantime
+PR's are welcome.
+
+I only have one OpenWRT device on my network. TransWarpMon runs as designed
+on it. This does not mean it will work on your device without modification.
 
 ## Installing
 
