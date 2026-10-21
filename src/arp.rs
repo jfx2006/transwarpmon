@@ -17,7 +17,7 @@ fn set_ip(req: &mut arpreq, ip: Ipv4Addr) -> Result<(), NetworkError> {
 }
 
 /// Set MAC address in arpreq
-pub(super) fn set_mac(req: &mut arpreq, mac: MacAddr) -> Result<(), NetworkError> {
+fn set_mac(req: &mut arpreq, mac: MacAddr) -> Result<(), NetworkError> {
     let mac_bytes = mac.octets();
 
     // SAFETY: Set MAC address in arpreq structure
@@ -33,7 +33,7 @@ pub(super) fn set_mac(req: &mut arpreq, mac: MacAddr) -> Result<(), NetworkError
 }
 
 /// Set device name in arpreq structure
-pub(super) fn set_device(req: &mut arpreq, device: &str) -> Result<(), NetworkError> {
+fn set_device(req: &mut arpreq, device: &str) -> Result<(), NetworkError> {
     let dev_bytes = device.as_bytes();
     if dev_bytes.len() >= libc::IFNAMSIZ {
         return Err(NetworkError::InterfaceNotFound {
