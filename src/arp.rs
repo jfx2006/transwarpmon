@@ -83,8 +83,7 @@ pub fn arp_set(
         }
     })?;
 
-    let flags = libc::ATF_PERM | libc::ATF_COM;
-    req.arp_flags = flags;
+    req.arp_flags = libc::ATF_COM;
 
     // SAFETY: Calling ioctl with valid socket fd and properly initialized arpreq structure
     let result = unsafe { libc::ioctl(sockfd, libc::SIOCSARP as _, &req) };
