@@ -60,6 +60,8 @@ pub fn monitor_arp_replies(interface_name: &str) -> Result<(), NetworkError> {
         }
     };
 
+    let mut host_list: HostList = HostList::new();
+
     log::info!("Listening for ARP replies on {}.", interface_name,);
 
     loop {
@@ -73,21 +75,39 @@ pub fn monitor_arp_replies(interface_name: &str) -> Result<(), NetworkError> {
 
         match process_arp_frame(&interface, frame) {
             Ok(Some(reply)) => {
-                if let Err(error) = arp::arp_set(&interface, &reply) {
-                    log::error!(
-                        "Failed to set ARP entry for {} to {} on {}.",
+                if host_list.is_known(&reply.sender_ip) {
+                    log::debug!(
+                        "Skipping known host {} to {} on {}.",
                         reply.sender_ip,
                         reply.sender_mac,
                         interface_name,
                     );
-                    return Err(error);
                 }
-                log::debug!(
-                    "Set ARP entry for {} to {} on {}.",
-                    reply.sender_ip,
-                    reply.sender_mac,
-                    interface_name,
-                );
+                if !host_list.is_known(&reply.sender_ip) {
+                    if let Err(error) = arp::arp_set(&interface, &reply) {
+                        log::error!(
+                            "Failed to set ARP entry for {} to {} on {}.",
+                            reply.sender_ip,
+                            reply.sender_mac,
+                            interface_name,
+                        );
+                        return Err(error);
+                    }
+                    host_list.add_or_update(reply.sender_ip, reply.sender_mac);
+                    log::debug!(
+                        "Set ARP entry for {} to {} on {}.",
+                        reply.sender_ip,
+                        reply.sender_mac,
+                        interface_name,
+                    );
+                } else {
+                    log::debug!(
+                        "Skipping known host {} to {} on {}.",
+                        reply.sender_ip,
+                        reply.sender_mac,
+                        interface_name,
+                    );
+                }
             }
             Ok(None) => {}
             Err(NetworkError::InvalidFrame) => {
