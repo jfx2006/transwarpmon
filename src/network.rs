@@ -1,6 +1,6 @@
-use pnet::datalink::{self, Channel};
+use pnet::datalink::{self, Channel, NetworkInterface};
 use pnet::packet::arp::{ArpOperations, ArpPacket};
-use pnet::packet::ethernet::MutableEthernetPacket;
+use pnet::packet::ethernet::{EthernetPacket, MutableEthernetPacket};
 
 use crate::arp;
 use crate::types::*;
@@ -22,7 +22,19 @@ pub fn parse_arp_reply(frame: &[u8]) -> Result<Option<ArpReply>, NetworkError> {
     }))
 }
 
-pub fn process_arp_frame(frame: &[u8]) -> Result<Option<ArpReply>, NetworkError> {
+pub fn process_arp_frame(
+    interface: &NetworkInterface,
+    frame: &[u8],
+) -> Result<Option<ArpReply>, NetworkError> {
+    let ethernet_packet = EthernetPacket::new(frame).unwrap();
+
+    if Some(ethernet_packet.get_source()) == interface.mac
+        || Some(ethernet_packet.get_destination()) == interface.mac
+    {
+        log::debug!("Skipping reply to/from me: {}", interface.mac.unwrap());
+        return Ok(None);
+    }
+
     let Some(reply) = parse_arp_reply(frame)? else {
         return Ok(None);
     };
@@ -59,7 +71,7 @@ pub fn monitor_arp_replies(interface_name: &str) -> Result<(), NetworkError> {
             }
         };
 
-        match process_arp_frame(frame) {
+        match process_arp_frame(&interface, frame) {
             Ok(Some(reply)) => {
                 if let Err(error) = arp::arp_set(&interface, &reply) {
                     log::error!(
