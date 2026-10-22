@@ -19,29 +19,23 @@ impl HostList {
     }
 
     pub fn add_or_update(&mut self, ip_address: Ipv4Addr, mac_address: MacAddr) {
-        if let Some(existing) = self
-            .hosts
-            .iter_mut()
-            .find(|h| h.ip_address == ip_address)
-        {
-            *existing = Host {ip_address, mac_address};
+        if let Some(existing) = self.hosts.iter_mut().find(|h| h.ip_address == ip_address) {
+            *existing = Host {
+                ip_address,
+                mac_address,
+            };
         } else {
             log::debug!("Adding new host {} to {}.", ip_address, mac_address);
-            self.hosts.push(Host {ip_address, mac_address});
+            self.hosts.push(Host {
+                ip_address,
+                mac_address,
+            });
         }
     }
 
     pub fn is_known(&self, ip: &Ipv4Addr) -> bool {
         self.hosts.iter().any(|h| &h.ip_address == ip)
     }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct ArpReply {
-    pub sender_ip: Ipv4Addr,
-    pub sender_mac: MacAddr,
-    pub target_ip: Ipv4Addr,
-    pub target_mac: MacAddr,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

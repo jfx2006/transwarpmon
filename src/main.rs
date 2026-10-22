@@ -1,8 +1,10 @@
+#[cfg(feature = "arp")]
 mod arp;
+
 mod network;
 mod types;
 
-use crate::network::monitor_arp_replies;
+use crate::network::monitor_network;
 use clap::Parser;
 use log::{LevelFilter, Log, Metadata, Record};
 use std::io::{self, Write};
@@ -52,7 +54,7 @@ fn main() {
         init_logger(LevelFilter::Info);
     }
 
-    if let Err(error) = monitor_arp_replies(&cli.network_interface) {
+    if let Err(error) = monitor_network(&cli.network_interface) {
         eprintln!("ARP monitor failed: {}", error);
         process::exit(1);
     }
