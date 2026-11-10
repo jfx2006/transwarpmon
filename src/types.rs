@@ -1,18 +1,24 @@
-use pnet::datalink::MacAddr;
 use std::error::Error;
 use std::fmt;
+
+#[cfg(feature = "arp")]
+use pnet::datalink::MacAddr;
+#[cfg(feature = "arp")]
 use std::net::Ipv4Addr;
 
+#[cfg(feature = "arp")]
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Host {
     pub ip_address: Ipv4Addr,
     pub mac_address: MacAddr,
 }
 
+#[cfg(feature = "arp")]
 pub struct HostList {
     hosts: Vec<Host>,
 }
 
+#[cfg(feature = "arp")]
 impl HostList {
     pub fn new() -> Self {
         Self { hosts: Vec::new() }
@@ -44,6 +50,9 @@ pub enum NetworkError {
     InterfaceNotFound { name: String },
     ChannelOpen { message: String },
     UnsupportedChannel,
+    InvalidIpPacket,
+    InvalidUdpPacket,
+    InvalidDhcpPacket,
     Other { message: String },
     OSError { message: String },
 }
@@ -57,6 +66,9 @@ impl fmt::Display for NetworkError {
                 write!(f, "failed to open datalink channel: {message}")
             }
             Self::UnsupportedChannel => write!(f, "unsupported datalink channel"),
+            Self::InvalidIpPacket => write!(f, "invalid ip packet"),
+            Self::InvalidUdpPacket => write!(f, "invalid udp packet"),
+            Self::InvalidDhcpPacket => write!(f, "invalid dhcp packet"),
             Self::Other { message } => write!(f, "{message}"),
             Self::OSError { message } => write!(f, "{message}"),
         }

@@ -1,8 +1,14 @@
-#[cfg(feature = "arp")]
-mod arp;
-
 mod network;
 mod types;
+
+#[cfg(all(feature = "dhcp", feature = "arp"))]
+compile_error!("feature \"dhcp\" and feature \"arp\" cannot be enabled at the same time");
+
+#[cfg(feature = "dhcp")]
+mod dhcp;
+
+#[cfg(feature = "arp")]
+mod arp;
 
 use crate::network::monitor_network;
 use clap::Parser;
@@ -55,7 +61,7 @@ fn main() {
     }
 
     if let Err(error) = monitor_network(&cli.network_interface) {
-        eprintln!("ARP monitor failed: {}", error);
+        eprintln!("Transwarpmon failed: {}", error);
         process::exit(1);
     }
 }

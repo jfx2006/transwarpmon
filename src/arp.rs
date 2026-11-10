@@ -1,6 +1,6 @@
 use crate::types::{HostList, NetworkError};
 use libc::arpreq;
-use pnet::datalink::{self, Channel, MacAddr, NetworkInterface};
+use pnet::datalink::{self, Channel, DataLinkReceiver, MacAddr, NetworkInterface};
 use pnet::packet::arp::{ArpOperations, ArpPacket};
 use pnet::packet::ethernet::{EthernetPacket, MutableEthernetPacket};
 use std::mem;
@@ -51,27 +51,8 @@ pub fn process_arp_frame(
     Ok(Some(reply))
 }
 
-pub fn monitor_arp_replies(interface_name: &str) -> Result<(), NetworkError> {
-    let interface = datalink::interfaces()
-        .into_iter()
-        .find(|iface| iface.name == interface_name)
-        .ok_or_else(|| NetworkError::InterfaceNotFound {
-            name: interface_name.to_owned(),
-        })?;
-
-    let (_sender, mut receiver) = match datalink::channel(&interface, Default::default()) {
-        Ok(Channel::Ethernet(tx, rx)) => (tx, rx),
-        Ok(_) => return Err(NetworkError::UnsupportedChannel),
-        Err(error) => {
-            return Err(NetworkError::ChannelOpen {
-                message: error.to_string(),
-            });
-        }
-    };
-
+pub fn monitor_arp_replies(interface: &NetworkInterface, mut receiver: Box<dyn DataLinkReceiver>) -> Result<(), NetworkError> {
     let mut host_list: HostList = HostList::new();
-
-    log::info!("Listening for ARP replies on {}.", interface_name,);
 
     loop {
         let frame = match receiver.next() {
@@ -81,24 +62,15 @@ pub fn monitor_arp_replies(interface_name: &str) -> Result<(), NetworkError> {
                 continue;
             }
         };
-
         match process_arp_frame(&interface, frame) {
             Ok(Some(reply)) => {
-                if host_list.is_known(&reply.sender_ip) {
-                    log::debug!(
-                        "Skipping known host {} to {} on {}.",
-                        reply.sender_ip,
-                        reply.sender_mac,
-                        interface_name,
-                    );
-                }
                 if !host_list.is_known(&reply.sender_ip) {
                     if let Err(error) = arp_set(&interface, &reply) {
                         log::error!(
                             "Failed to set ARP entry for {} to {} on {}.",
                             reply.sender_ip,
                             reply.sender_mac,
-                            interface_name,
+                            interface.name,
                         );
                         return Err(error);
                     }
@@ -107,14 +79,14 @@ pub fn monitor_arp_replies(interface_name: &str) -> Result<(), NetworkError> {
                         "Set ARP entry for {} to {} on {}.",
                         reply.sender_ip,
                         reply.sender_mac,
-                        interface_name,
+                        interface.name,
                     );
                 } else {
                     log::debug!(
                         "Skipping known host {} to {} on {}.",
                         reply.sender_ip,
                         reply.sender_mac,
-                        interface_name,
+                        interface.name,
                     );
                 }
             }
