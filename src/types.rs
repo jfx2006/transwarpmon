@@ -53,6 +53,7 @@ pub enum NetworkError {
     InvalidIpPacket,
     InvalidUdpPacket,
     InvalidDhcpPacket,
+    #[allow(unused)]
     Other { message: String },
     OSError { message: String },
 }
