@@ -51,7 +51,10 @@ pub fn process_arp_frame(
     Ok(Some(reply))
 }
 
-pub fn monitor_arp_replies(interface: &NetworkInterface, mut receiver: Box<dyn DataLinkReceiver>) -> Result<(), NetworkError> {
+pub fn monitor_arp_replies(
+    interface: &NetworkInterface,
+    mut receiver: Box<dyn DataLinkReceiver>,
+) -> Result<(), NetworkError> {
     let mut host_list: HostList = HostList::new();
 
     loop {

@@ -1,6 +1,6 @@
-use pnet::datalink;
-use pnet::datalink::{Channel, DataLinkReceiver,NetworkInterface};
 use crate::types::*;
+use pnet::datalink;
+use pnet::datalink::{Channel, DataLinkReceiver, NetworkInterface};
 
 #[cfg(feature = "arp")]
 use crate::arp::*;
@@ -19,7 +19,9 @@ fn get_interface(interface_name: &str) -> Result<Option<NetworkInterface>, Netwo
     Ok(Some(interface))
 }
 
-fn get_channel_receiver(interface: &NetworkInterface) -> Result<Option<Box<dyn DataLinkReceiver>>, NetworkError> {
+fn get_channel_receiver(
+    interface: &NetworkInterface,
+) -> Result<Option<Box<dyn DataLinkReceiver>>, NetworkError> {
     match datalink::channel(interface, Default::default()) {
         Ok(Channel::Ethernet(_, rx)) => Ok(Some(rx)),
         Ok(_) => Err(NetworkError::UnsupportedChannel),
@@ -33,16 +35,20 @@ fn get_channel_receiver(interface: &NetworkInterface) -> Result<Option<Box<dyn D
 pub fn monitor_network(interface_name: &str) -> Result<(), NetworkError> {
     let interface = match get_interface(interface_name)? {
         Some(interface) => interface,
-        None => return Err(NetworkError::InterfaceNotFound {
-            name: interface_name.to_owned(),
-        }),
+        None => {
+            return Err(NetworkError::InterfaceNotFound {
+                name: interface_name.to_owned(),
+            });
+        }
     };
 
     let receiver = match get_channel_receiver(&interface)? {
         Some(rx) => rx,
-        None => return Err(NetworkError::ChannelOpen {
-            message: "No receiver returned".to_string(),
-        }),
+        None => {
+            return Err(NetworkError::ChannelOpen {
+                message: "No receiver returned".to_string(),
+            });
+        }
     };
     log::info!("Listening for ARP replies on {}.", interface_name,);
     monitor_arp_replies(&interface, receiver)
@@ -52,16 +58,20 @@ pub fn monitor_network(interface_name: &str) -> Result<(), NetworkError> {
 pub fn monitor_network(interface_name: &str) -> Result<(), NetworkError> {
     let interface = match get_interface(interface_name)? {
         Some(interface) => interface,
-        None => return Err(NetworkError::InterfaceNotFound {
-            name: interface_name.to_owned(),
-        }),
+        None => {
+            return Err(NetworkError::InterfaceNotFound {
+                name: interface_name.to_owned(),
+            });
+        }
     };
 
     let receiver = match get_channel_receiver(&interface)? {
         Some(rx) => rx,
-        None => return Err(NetworkError::ChannelOpen {
-            message: "No receiver returned".to_string(),
-        }),
+        None => {
+            return Err(NetworkError::ChannelOpen {
+                message: "No receiver returned".to_string(),
+            });
+        }
     };
     log::info!("Listening for DHCP ACKs on {}.", interface_name,);
     monitor_dhcp_acks(receiver)
