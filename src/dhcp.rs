@@ -19,6 +19,7 @@ const DHCP_CLIENT_PORT: u16 = 68;
 const DHCP_MAGIC_COOKIE: [u8; 4] = [0x63, 0x82, 0x53, 0x63];
 const DHCP_ACK_MESSAGE: [u8; 3] = [0x35, 0x01, 0x05];
 const DHCP_LEASE_TIME_OPTION: u8 = 51;
+const LEASE_PRUNE_INTERVAL: Duration = Duration::from_mins(60);
 
 const ETHERS_FILE: &str = "/etc/ethers";
 
@@ -32,33 +33,36 @@ pub struct DhcpAck {
 
 struct HostMap {
     _map: HashMap<Ipv4Addr, DhcpAck>,
+    _last_prune: SystemTime,
 }
 
 impl HostMap {
     pub fn new() -> Self {
         Self {
             _map: HashMap::new(),
+            _last_prune: SystemTime::now(),
         }
     }
 
     pub fn update(&mut self, reply: DhcpAck) -> Result<(), io::Error> {
-        let mut updated = false;
+        let mut pruned = false;
         let target_ip = reply.target_ip;
-        match self._map.get(&target_ip) {
+        let updated = match self._map.get(&target_ip) {
             None => {
                 self._map.insert(target_ip, reply.clone());
-                updated = true;
+                true
             }
-            Some(dhcp_ack) => {
-                if dhcp_ack.target_mac != reply.target_mac {
-                    self._map
-                        .entry(target_ip)
-                        .and_modify(|ack| *ack = reply.clone());
-                    updated = true;
-                }
+            Some(_dhcp_ack) => {
+                self._map
+                    .entry(target_ip)
+                    .and_modify(|ack| *ack = reply.clone());
+                true
             }
+        };
+        if self.needs_pruning() {
+            pruned = self.prune_expired_leases();
         }
-        if updated {
+        if updated || pruned {
             log::debug!(
                 "Ethers entry updated: {} {}",
                 reply.target_mac,
@@ -69,7 +73,38 @@ impl HostMap {
         Ok(())
     }
 
-    pub fn write_ethers(&self) -> io::Result<()> {
+    fn needs_pruning(&self) -> bool {
+        let now = SystemTime::now();
+        now.duration_since(self._last_prune)
+            .expect("last prune time is in the future")
+            > LEASE_PRUNE_INTERVAL
+    }
+
+    fn prune_expired_leases(&mut self) -> bool {
+        let mut __map = &mut self._map;
+        let mut remove_list: Vec<Ipv4Addr> = vec![];
+        for (ip, dhcpack) in &mut *__map {
+            let now = SystemTime::now();
+            let lease_duration = now
+                .duration_since(dhcpack.lease_start)
+                .expect("lease start time is in the future");
+            if lease_duration > dhcpack.lease_time {
+                remove_list.push(*ip)
+            }
+        }
+        let num_pruned = remove_list.len();
+        if !remove_list.is_empty() {
+            for ip in remove_list {
+                __map.remove(&ip);
+            }
+            self._last_prune = SystemTime::now();
+            log::debug!("Pruned {} expired leases", num_pruned);
+            return true;
+        }
+        false
+    }
+
+    fn write_ethers(&self) -> io::Result<()> {
         let mut file = File::create(ETHERS_FILE)?;
         for (ip, dhcpack) in &self._map {
             writeln!(file, "{} {}", dhcpack.target_mac, ip)?;
