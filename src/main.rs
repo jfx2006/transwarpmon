@@ -10,39 +10,35 @@ mod dhcp;
 #[cfg(feature = "arp")]
 mod arp;
 
+extern crate log;
+
 use crate::network::monitor_network;
 use clap::Parser;
-use log::{LevelFilter, Log, Metadata, Record};
-use std::io::{self, Write};
+use log::LevelFilter;
 use std::process;
-use std::sync::OnceLock;
-
-struct StderrLogger;
-
-static LOGGER: OnceLock<StderrLogger> = OnceLock::new();
-
-impl Log for StderrLogger {
-    fn enabled(&self, metadata: &Metadata<'_>) -> bool {
-        metadata.level() <= log::max_level()
-    }
-
-    fn log(&self, record: &Record<'_>) {
-        if self.enabled(record.metadata()) {
-            let mut stderr = io::stderr().lock();
-            let _ = writeln!(stderr, "[{}] {}", record.level(), record.args());
-        }
-    }
-
-    fn flush(&self) {}
-}
+use syslog::{BasicLogger, Facility, Formatter3164};
 
 fn init_logger(level: LevelFilter) {
-    let logger = LOGGER.get_or_init(|| StderrLogger);
-    log::set_logger(logger).expect("logger already initialized");
-    log::set_max_level(level);
+    let formatter = Formatter3164 {
+        facility: Facility::LOG_USER,
+        hostname: None,
+        process: clap::crate_name!().into(),
+        pid: 0,
+    };
+
+    let logger = match syslog::unix(formatter) {
+        Err(e) => {
+            println!("impossible to connect to syslog: {:?}", e);
+            return;
+        }
+        Ok(logger) => logger,
+    };
+    log::set_boxed_logger(Box::new(BasicLogger::new(logger)))
+        .map(|()| log::set_max_level(level))
+        .expect("Syslog setup failed for unknown reason!");
 }
 
-#[derive(Parser)]
+#[derive(clap::Parser)]
 #[command(version, about, long_about = None)]
 struct Cli {
     #[arg(short, long)]
@@ -54,14 +50,15 @@ struct Cli {
 fn main() {
     let cli = Cli::parse();
 
-    if cli.verbose {
-        init_logger(LevelFilter::Debug);
+    let loglevel: LevelFilter = if cli.verbose {
+        LevelFilter::Debug
     } else {
-        init_logger(LevelFilter::Info);
-    }
+        LevelFilter::Info
+    };
+    init_logger(loglevel);
 
     if let Err(error) = monitor_network(&cli.network_interface) {
-        eprintln!("Transwarpmon failed: {}", error);
+        eprintln!("{} failed: {}", clap::crate_name!(), error);
         process::exit(1);
     }
 }

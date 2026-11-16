@@ -47,15 +47,23 @@ impl HostList {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum NetworkError {
     InvalidFrame,
-    InterfaceNotFound { name: String },
-    ChannelOpen { message: String },
+    InterfaceNotFound {
+        name: String,
+    },
+    ChannelOpen {
+        message: String,
+    },
     UnsupportedChannel,
     InvalidIpPacket,
     InvalidUdpPacket,
     InvalidDhcpPacket,
     #[allow(unused)]
-    Other { message: String },
-    OSError { message: String },
+    Other {
+        message: String,
+    },
+    OSError {
+        message: String,
+    },
 }
 
 impl fmt::Display for NetworkError {
