@@ -1,49 +1,6 @@
 use std::error::Error;
 use std::fmt;
 
-#[cfg(feature = "arp")]
-use pnet::datalink::MacAddr;
-#[cfg(feature = "arp")]
-use std::net::Ipv4Addr;
-
-#[cfg(feature = "arp")]
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Host {
-    pub ip_address: Ipv4Addr,
-    pub mac_address: MacAddr,
-}
-
-#[cfg(feature = "arp")]
-pub struct HostList {
-    hosts: Vec<Host>,
-}
-
-#[cfg(feature = "arp")]
-impl HostList {
-    pub fn new() -> Self {
-        Self { hosts: Vec::new() }
-    }
-
-    pub fn add_or_update(&mut self, ip_address: Ipv4Addr, mac_address: MacAddr) {
-        if let Some(existing) = self.hosts.iter_mut().find(|h| h.ip_address == ip_address) {
-            *existing = Host {
-                ip_address,
-                mac_address,
-            };
-        } else {
-            log::debug!("Adding new host {} to {}.", ip_address, mac_address);
-            self.hosts.push(Host {
-                ip_address,
-                mac_address,
-            });
-        }
-    }
-
-    pub fn is_known(&self, ip: &Ipv4Addr) -> bool {
-        self.hosts.iter().any(|h| &h.ip_address == ip)
-    }
-}
-
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum NetworkError {
     InvalidFrame,
