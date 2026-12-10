@@ -1,0 +1,38 @@
+#!/bin/sh /etc/rc.common
+
+# SPDX-FileCopyrightText: 2026 skunkie
+#
+# SPDX-License-Identifier: MIT
+
+USE_PROCD=1
+
+START=90
+STOP=01
+
+NAME=transwarpmon
+PROG=/usr/sbin/${NAME}
+
+service_data() {
+	${PROG} --version
+}
+
+transwarpmon_instance() {
+  local section="$1"
+  local interface
+
+  config_get interface "${section}" interface
+
+  procd_open_instance
+  procd_set_param command "${PROG}" "${interface}"
+
+  procd_set_param stdout 1
+  procd_set_param stderr 1
+  procd_set_param user root
+  procd_close_instance
+}
+
+start_service() {
+	config_load "${NAME}"
+	config_foreach transwarpmon_instance ${NAME}
+}
+

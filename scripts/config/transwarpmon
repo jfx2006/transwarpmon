@@ -1,0 +1,2 @@
+config transwarpmon
+	option interface '@@INTERFACE@@'
