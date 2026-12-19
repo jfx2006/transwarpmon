@@ -54,9 +54,8 @@ jobs:
           ARCH: ${{ matrix.arch }}
           TARGET: target/${{ matrix.target }}/release/transwarpmon
         run: |
-          VERSION=$(cargo metadata --no-deps --format-version=1 | jq '.packages[0].version')
-          RELEASE=$(cargo metadata --no-deps --format-version=1 | jq '.packages[0].metadata.release')
-          ./scripts/package-openwrt.py "${TARGET}" "${ARCH}" "${VERSION}" "${RELEASE}" dist/
+          mkdir -p dist
+          ./scripts/package-openwrt.py "${TARGET}" "${ARCH}" dist/
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v7

@@ -14,7 +14,9 @@ import os
 import pathlib
 import struct
 import tarfile
+import tomllib
 import zlib
+from collections import namedtuple
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 REPO_ROOT = os.path.dirname(SCRIPT_DIR)
@@ -91,11 +93,25 @@ def build_files(bin_path, arch):
     #     ("usr/bin/keel", "../local/bin/keelscaled"),
     ]
 
-    return dirs, files, symlinks,
+    return dirs, files, symlinks
+
+def get_package_metadata():
+    with open("Cargo.toml", "rb") as f:
+        metadata = tomllib.load(f)
+
+    MetaData = namedtuple("MetaData", ["version", "release", "description", "license", "url"])
+
+    version = metadata["package"]["version"]
+    release = metadata["package"]["metadata"]["release"]
+    description = metadata["package"]["description"]
+    _license = metadata["package"]["license"]
+    url = metadata["package"]["repository"]
+    return MetaData(version, release, description, _license, url)
+
 
 def make_tarinfo(name: str, mode: int, size: int = 0, typ=tarfile.REGTYPE, linkname: str = "") -> tarfile.TarInfo:
     ti = tarfile.TarInfo(name)
-    ti.type = typ
+    ti.type = bytes(typ, encoding="utf-8")
     ti.mode = mode
     ti.size = size
     ti.uid = 0
@@ -127,21 +143,24 @@ def build_data_tar(dirs, files, symlinks) -> bytes:
             tf.addfile(ti)
     return buf.getvalue()
 
-def build_apk_package(dirs, files, symlinks, out_dir: str,version: str, release: str, arch: str) -> str:
+def build_apk_package(dirs, files, symlinks, out_dir: str, arch: str) -> str:
     apk_data_gz = gzip.compress(build_data_tar(dirs, files, symlinks), compresslevel=9, mtime=0)
     apk_data_hash = hashlib.sha256(apk_data_gz).hexdigest()
 
     installed_size = sum(len(content) for _, content, _ in files)
 
+    metadata = get_package_metadata()
+
+
     pkginfo = (
         f"pkgname = transwarpmon\n"
-        f"pkgver = {version}-r{release}\n"
-        f"pkgdesc = Transwarpmon MAC to IP for Associated Stations\n"
-        f"url = https://github.com/jfx2006/transwarpmon\n"
+        f"pkgver = {metadata.version}-r{metadata.release}\n"
+        f"pkgdesc = {metadata.description}\n"
+        f"url = {metadata.url}\n"
         f"size = {installed_size}\n"
         f"arch = {arch}\n"
-        f"origin = keelscale\n"
-        f"license = GPL v3\n"
+        f"origin = transwarpmon\n"
+        f"license = {metadata.license}\n"
         f"depend = libc\n"
         f"datahash = {apk_data_hash}\n"
     ).encode()
@@ -169,7 +188,7 @@ def build_apk_package(dirs, files, symlinks, out_dir: str,version: str, release:
         fail("APK control tar unexpectedly empty after EOF trimming")
     apk_ctrl_gz = gzip.compress(ctrl_raw[:end], compresslevel=9, mtime=0)
 
-    apk_out = os.path.join(out_dir, f"transwarpmon-{version}-{release}-{arch}.apk")
+    apk_out = os.path.join(out_dir, f"transwarpmon-{metadata.version}-{metadata.release}-{arch}.apk")
     with open(apk_out, "wb") as fh:
         fh.write(apk_ctrl_gz)
         fh.write(apk_data_gz)
@@ -254,14 +273,12 @@ def main():
     )
     parser.add_argument("bin_path", help="Path to transwarpmon binary", type=pathlib.Path)
     parser.add_argument("arch", help="Target architecture", type=str)
-    parser.add_argument("version", help="Transwarpmon version", type=str)
-    parser.add_argument("release", help="Transwarpmon release", type=str, default="1")
     parser.add_argument("out_dir", help="Output directory", type=pathlib.Path)
     args = parser.parse_args()
 
     dirs, files, symlinks = build_files(args.bin_path, args.arch)
     print(f"Building transwarpmon APK for {args.arch}")
-    apk_out = build_apk_package(dirs, files, symlinks, args.out_dir, args.version, args.release, args.arch)
+    apk_out = build_apk_package(dirs, files, symlinks, args.out_dir, args.arch)
     verify_apk(apk_out, files, symlinks)
     print(f"Verified APK ({os.path.getsize(apk_out)} B): {apk_out}")
 
