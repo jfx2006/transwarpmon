@@ -111,7 +111,7 @@ def get_package_metadata():
 
 def make_tarinfo(name: str, mode: int, size: int = 0, typ=tarfile.REGTYPE, linkname: str = "") -> tarfile.TarInfo:
     ti = tarfile.TarInfo(name)
-    ti.type = bytes(typ, encoding="utf-8")
+    ti.type = typ
     ti.mode = mode
     ti.size = size
     ti.uid = 0
