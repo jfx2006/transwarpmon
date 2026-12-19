@@ -41,22 +41,13 @@ jobs:
         with:
           python-version: '3.13'
 
-      - name: Set up Rust
-        uses: actions-rust-lang/setup-rust-toolchain@v2
-
-      - uses: cargo-bins/cargo-binstall@main
-        with:
-          version: "latest"
-
-      - name: Install Cross
-        run: cargo binstall cross
-
       - name: Build Rust binary
-        env:
-          CFLAGS: ${{ matrix.cflags }}
-          CROSS_CONTAINER_IN_CONTAINER: true
-        run: |
-          cross build --target ${{ matrix.target }} --release
+        uses: houseabsolute/actions-rust-cross@v1
+        with:
+          command: build
+          target: ${{ matrix.target }}
+          args: "--locked --release"
+          strip: true
 
       - name: Build packages
         env:
