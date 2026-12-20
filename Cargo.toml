@@ -1,9 +1,9 @@
 [package]
 name = "transwarpmon"
 authors = ["Rob Lemley <jfx@calypsoblue.org>"]
-description = "Fix ? on OpenWrt Dumb AP Associated Stations"
+description = "Fix missing IPs in OpenWrt Associated Stations running as Dumb APs"
 readme = "README.md"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
 license = "GPL-3.0-only"
 repository = "https://gitlab.com/jfx2006/transwarpmon"

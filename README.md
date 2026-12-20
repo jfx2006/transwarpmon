@@ -53,9 +53,7 @@ will overwrite the existing file contents.** You've been warned.
 
 ### Missing Features
 
-* APK package
 * Luci support
-* Init script
 * Handling DHCP Releases
 * Multiple devices<sup>1</sup>
 * Unit tests
@@ -75,8 +73,32 @@ with each other.
 
 ## Installing
 
-Packages are not yet available. Binaries are available for aarch64-unknown-linux-musl
-in the Releases section. The provided binary is built with DHCP support only.
+There's an **unsigned** APK package in Releases. Only _aarch64_cortex-a53_ is
+being built currently, I will add others upon request assuming cross-rs can
+build it.
+
+Since the APK is unsigned, you will need to add `--allow-untrusted` to your
+`apk add` command.
+
+The provided binary is built with DHCP support only. When installed the
+first time, /etc/config/transwarpmon will set the listen interface to the
+first wireless interface it finds. That may not be what you want.
+
+In anticipation of eventual multiple-interface support, the interface
+field is a list. Use `uci del_list/add_list` to set the interface
+you want.
+
+```aiignore
+# uci get 'transwarpmon.@transwarpmon[0].interface'
+phy0-ap0
+# uci del_list 'transwarpmon.@transwarpmon[0].interface=phy0-ap0'
+# uci add_list 'transwarpmon.@transwarpmon[0].interface=br-guest'
+# uci changes transwarpmon
+transwarpmon.cfg01cd71.interface-='phy0-ap0'
+transwarpmon.cfg01cd71.interface+='br-guest'
+# uci commit
+```
+
 
 ## Using
 
